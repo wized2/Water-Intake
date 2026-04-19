@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Endroid Water Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0,1" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: #FEF7FF;
+      color: #1C1B1F;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      background: #FEF7FF;
+    }
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      padding: 16px 16px 20px 16px;
+    }
+    .view {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .view.active-view {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+    .app-header {
+      margin-bottom: 20px;
+      padding: 8px 0 4px 0;
+    }
+    .app-header h1 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #1C1B1F;
+      letter-spacing: -0.3px;
+    }
+    .app-header .sub {
+      font-size: 0.85rem;
+      color: #6750A4;
+      font-weight: 500;
+    }
+    .circle-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 12px 0 16px 0;
+      width: 100%;
+    }
+    .circle-container {
+      position: relative;
+      width: min(72vw, 320px);
+      height: min(72vw, 320px);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .circle-container:active {
+      transform: scale(0.97);
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    .circle-text {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-weight: 600;
+      pointer-events: none;
+    }
+    .water-amount {
+      font-size: 2.8rem;
+      font-weight: 700;
+      color: #006C67;
+      line-height: 1.2;
+    }
+    .water-goal {
+      font-size: 1rem;
+      font-weight: 500;
+      color: #49454F;
+      background: rgba(239, 234, 245, 0.8);
+      padding: 4px 12px;
+      border-radius: 40px;
+      margin-top: 4px;
+    }
+    .tap-hint {
+      text-align: center;
+      color: #6750A4;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: #EADDFF;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      border-radius: 30px;
+      margin-top: 8px;
+    }
+    .goal-message {
+      text-align: center;
+      margin-top: 24px;
+      background: #E8DEF8;
+      border-radius: 32px;
+      padding: 12px 20px;
+      font-weight: 500;
+      color: #1C1B1F;
+    }
+    .streak-card {
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .streak-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #6750A4;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .streak-number {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #006C67;
+      line-height: 1;
+    }
+    .week-bars {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+    .day-card {
+      flex: 1;
+      min-width: 45px;
+      text-align: center;
+      background: #F9F9FE;
+      border-radius: 20px;
+      padding: 8px 4px;
+    }
+    .day-name {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #49454F;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .bar-bg {
+      background: #E7E0EC;
+      border-radius: 20px;
+      height: 8px;
+      width: 100%;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .bar-fill {
+      background: #6750A4;
+      width: 0%;
+      height: 100%;
+      border-radius: 20px;
+    }
+    .day-stats {
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: #49454F;
+    }
+    .settings-card {
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .setting-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #1C1B1F;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: #49454F;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      -webkit-appearance: none;
+      background: #E7E0EC;
+      border-radius: 10px;
+    }
+    input[type="range"]:focus {
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      background: #6750A4;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      border: 2px solid #FFFFFF;
+    }
+    .goal-value {
+      background: #F3EDF7;
+      border-radius: 24px;
+      padding: 8px 16px;
+      text-align: center;
+      font-weight: 600;
+      margin-top: 12px;
+      color: #381E72;
+    }
+    .motivation-text {
+      background: #E8DEF8;
+      border-radius: 28px;
+      padding: 16px;
+      margin-top: 24px;
+      text-align: center;
+      font-weight: 500;
+      color: #1C1B1F;
+    }
+    .reset-btn, .notify-btn {
+      background: #FEF7FF;
+      border: 1.5px solid #CAC4D0;
+      border-radius: 40px;
+      padding: 12px 18px;
+      font-weight: 600;
+      color: #444746;
+      width: 100%;
+      margin-top: 16px;
+      font-size: 1rem;
+      transition: all 0.2s;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .reset-btn:active, .notify-btn:active {
+      background: #E8DEF8;
+      transform: scale(0.98);
+    }
+    .notify-status {
+      font-size: 0.75rem;
+      text-align: center;
+      margin-top: 8px;
+      color: #006C67;
+    }
+    .bottom-nav {
+      background: #FFFBFE;
+      border-top: 1px solid #E7E0EC;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 12px 18px;
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'Roboto', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: #79747E;
+      transition: all 0.1s ease;
+      padding: 6px 12px;
+      border-radius: 40px;
+    }
+    .nav-item .material-symbols-outlined {
+      font-size: 24px;
+      font-variation-settings: 'FILL' 0, 'wght' 400;
+    }
+    .nav-item.active {
+      color: #6750A4;
+    }
+    .nav-item.active .material-symbols-outlined {
+      font-variation-settings: 'FILL' 1, 'wght' 500;
+      color: #6750A4;
+    }
+    .nav-item:active {
+      background: #EADDFF40;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.65rem;
+      margin-top: 12px;
+      color: #CAC4D0;
+    }
+    .fun-badge {
+      font-size: 0.7rem;
+      background: #EADDFF;
+      border-radius: 30px;
+      padding: 2px 8px;
+      display: inline-block;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="main-content">
+    <!-- HOME VIEW -->
+    <div id="homeView" class="view active-view">
+      <div class="app-header">
+        <h1>Endroid</h1>
+        <div class="sub">alive water intake</div>
+      </div>
+      <div class="circle-wrapper">
+        <div class="circle-container" id="waterCircle">
+          <canvas id="progressCanvas" width="300" height="300"></canvas>
+          <div class="circle-text">
+            <span class="water-amount" id="currentCups">0</span>
+            <span class="water-goal" id="goalText">/ 8 cups</span>
+          </div>
+        </div>
+      </div>
+      <div style="text-align: center;">
+        <span class="tap-hint">
+          <span class="material-symbols-outlined" style="font-size: 1rem;">add_circle</span>
+          tap circle +1 cup
+        </span>
+      </div>
+      <div id="homeGoalReachedMsg" class="goal-message" style="display: none;">
+        goal detonated · you're a hydration hero
+      </div>
+    </div>
+
+    <!-- WEEKLY VIEW -->
+    <div id="weeklyView" class="view">
+      <div class="streak-card">
+        <div class="streak-title">
+          <span class="material-symbols-outlined" style="font-size: 1.3rem;">local_fire_department</span>
+          alive streak
+        </div>
+        <div class="streak-number" id="streakCount">0</div>
+        <div style="font-size: 0.75rem; color:#49454F; margin-top: 4px;">days fully hydrated in a row</div>
+      </div>
+      <div class="settings-card">
+        <div class="setting-title">
+          <span class="material-symbols-outlined">schedule</span>
+          your week
+          <span class="fun-badge" id="weekStartLabel">week starts on your first day</span>
+        </div>
+        <div id="weeklyBarsContainer" class="week-bars"></div>
+        <div style="font-size: 0.7rem; text-align: center; margin-top: 16px; color:#6750A4;">
+          week rolls from your first active day
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div id="settingsView" class="view">
+      <div class="settings-card">
+        <div class="setting-title">
+          <span class="material-symbols-outlined">water_drop</span>
+          daily target
+        </div>
+        <div class="slider-label">
+          <span>Goal (cups)</span>
+          <span id="sliderValueDisplay">8 cups</span>
+        </div>
+        <input type="range" id="goalSlider" min="1" max="20" step="1" value="8">
+        <div class="goal-value" id="goalPreview">target: 8 cups/day</div>
+        <div class="motivation-text" id="settingsMotivation">
+          every sip fuels your alive meter
+        </div>
+        <button id="resetDayBtn" class="reset-btn">
+          <span class="material-symbols-outlined" style="font-size: 1.2rem;">restart_alt</span>
+          reset today's intake
+        </button>
+        <button id="requestNotifyBtn" class="notify-btn">
+          <span class="material-symbols-outlined">notifications</span>
+          enable reminders
+        </button>
+        <div id="notifyStatus" class="notify-status"></div>
+        <footer style="margin-top: 24px;">stay alive · keep the circle glowing</footer>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-item active" id="homeTabBtn">
+      <span class="material-symbols-outlined">home</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" id="weeklyTabBtn">
+      <span class="material-symbols-outlined">view_week</span>
+      <span>Alive week</span>
+    </button>
+    <button class="nav-item" id="settingsTabBtn">
+      <span class="material-symbols-outlined">settings</span>
+      <span>Settings</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  // ---------- FIX: LOCAL DATE (no UTC offset) ----------
+  function getLocalDateStr(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  const STORAGE_GOAL = 'endroid_goal';
+  const STORAGE_INTAKE_PREFIX = 'endroid_intake_';
+  const STORAGE_NOTIF_SENT_TODAY = 'endroid_notif_sent';
+  const STORAGE_USER_WEEK_START = 'endroid_user_week_start_idx';
+
+  // DOM elements
+  const canvas = document.getElementById('progressCanvas');
+  const ctx = canvas.getContext('2d');
+  const currentCupsSpan = document.getElementById('currentCups');
+  const goalTextSpan = document.getElementById('goalText');
+  const homeGoalReachedMsg = document.getElementById('homeGoalReachedMsg');
+  const goalSlider = document.getElementById('goalSlider');
+  const sliderValueDisplay = document.getElementById('sliderValueDisplay');
+  const goalPreview = document.getElementById('goalPreview');
+  const settingsMotivation = document.getElementById('settingsMotivation');
+  const streakCountSpan = document.getElementById('streakCount');
+  const weeklyBarsContainer = document.getElementById('weeklyBarsContainer');
+  const weekStartLabel = document.getElementById('weekStartLabel');
+
+  let dailyGoal = 8;
+  let todayIntake = 0;
+  let currentDateStr = '';
+  let userWeekStartIdx = null;
+
+  // ----- helper: local today -----
+  function getTodayStr() {
+    return getLocalDateStr();
+  }
+
+  function getWeekdayIndex(date) {
+    return date.getDay(); // 0=Sun ... 6=Sat
+  }
+
+  // initialize week start based on first ever app use (their first active day)
+  function initUserWeekStart() {
+    const storedStart = localStorage.getItem(STORAGE_USER_WEEK_START);
+    if (storedStart !== null) {
+      userWeekStartIdx = parseInt(storedStart, 10);
+      if (isNaN(userWeekStartIdx)) userWeekStartIdx = getWeekdayIndex(new Date());
+    } else {
+      userWeekStartIdx = getWeekdayIndex(new Date());
+      localStorage.setItem(STORAGE_USER_WEEK_START, userWeekStartIdx.toString());
+    }
+    const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    weekStartLabel.innerText = `week starts ${weekdays[userWeekStartIdx]}`;
+  }
+
+  // get 7 days of user's custom week (starting on their start day)
+  function getUserWeekDates(referenceDate = new Date()) {
+    const today = new Date(referenceDate);
+    today.setHours(0, 0, 0, 0);
+    const currentWeekday = getWeekdayIndex(today);
+    let offset = (currentWeekday - userWeekStartIdx + 7) % 7;
+    const weekStartDate = new Date(today);
+    weekStartDate.setDate(today.getDate() - offset);
+    const weekDates = [];
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(weekStartDate);
+      day.setDate(weekStartDate.getDate() + i);
+      weekDates.push(day);
+    }
+    return weekDates;
+  }
+
+  function loadIntakeAndGoal() {
+    const today = getTodayStr();
+    currentDateStr = today;
+
+    const savedGoal = localStorage.getItem(STORAGE_GOAL);
+    if (savedGoal !== null) dailyGoal = parseInt(savedGoal, 10);
+    if (isNaN(dailyGoal) || dailyGoal < 1) dailyGoal = 8;
+    goalSlider.value = dailyGoal;
+    updateSliderDisplay();
+
+    const intakeKey = STORAGE_INTAKE_PREFIX + today;
+    const savedIntake = localStorage.getItem(intakeKey);
+    todayIntake = (savedIntake !== null) ? parseInt(savedIntake, 10) : 0;
+    if (isNaN(todayIntake)) todayIntake = 0;
+    persistIntake();
+  }
+
+  function persistIntake() {
+    if (!currentDateStr) currentDateStr = getTodayStr();
+    localStorage.setItem(STORAGE_INTAKE_PREFIX + currentDateStr, todayIntake.toString());
+  }
+
+  function persistGoal() {
+    localStorage.setItem(STORAGE_GOAL, dailyGoal.toString());
+  }
+
+  function getIntakeForDate(date) {
+    const dateStr = getLocalDateStr(date);
+    const val = localStorage.getItem(STORAGE_INTAKE_PREFIX + dateStr);
+    return val ? parseInt(val, 10) : 0;
+  }
+
+  function updateUI() {
+    currentCupsSpan.innerText = todayIntake;
+    goalTextSpan.innerText = `/ ${dailyGoal} cup${dailyGoal !== 1 ? 's' : ''}`;
+    if (todayIntake >= dailyGoal && dailyGoal > 0) {
+      homeGoalReachedMsg.style.display = 'block';
+      trySendGoalNotification();
+    } else {
+      homeGoalReachedMsg.style.display = 'none';
+    }
+    updateSliderDisplay();
+    goalPreview.innerText = `target: ${dailyGoal} cup${dailyGoal !== 1 ? 's' : ''}/day`;
+    settingsMotivation.innerText = (dailyGoal >= 8) ? "strong flow · keep the wave" : "rising tide · sip by sip";
+    resizeCanvasAndDraw();
+
+    const weeklyView = document.getElementById('weeklyView');
+    if (weeklyView.classList.contains('active-view')) {
+      renderWeeklyView();
+    }
+  }
+
+  function updateSliderDisplay() {
+    sliderValueDisplay.innerText = `${dailyGoal} cup${dailyGoal !== 1 ? 's' : ''}`;
+  }
+
+  // Notifications
+  let notificationPermissionGranted = false;
+  function requestNotificationPermission() {
+    if (!('Notification' in window)) {
+      document.getElementById('notifyStatus').innerText = 'browser blocks notifications';
+      return;
+    }
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') {
+        notificationPermissionGranted = true;
+        document.getElementById('notifyStatus').innerText = 'reminders active';
+      } else {
+        document.getElementById('notifyStatus').innerText = 'permission denied';
+      }
+    });
+  }
+
+  function trySendGoalNotification() {
+    if (!notificationPermissionGranted && Notification.permission === 'granted') notificationPermissionGranted = true;
+    if (!notificationPermissionGranted && Notification.permission !== 'granted') return;
+    const todayKey = STORAGE_NOTIF_SENT_TODAY + '_' + currentDateStr;
+    const alreadySent = localStorage.getItem(todayKey);
+    if (todayIntake >= dailyGoal && !alreadySent) {
+      new Notification('Endroid tracker', {
+        body: `Goal crushed! ${dailyGoal} cups today. You're alive.`,
+        icon: 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%236750A4"%3E%3Cpath d="M12 2c-2 0-4 2-4 4v6c0 2.2 1.8 4 4 4s4-1.8 4-4V6c0-2-2-4-4-4z"/%3E%3C/svg%3E',
+        silent: false
+      });
+      localStorage.setItem(todayKey, 'sent');
+    }
+  }
+
+  // Streak using local dates
+  function computeStreak() {
+    let streak = 0;
+    let checkDate = new Date();
+    checkDate.setHours(0, 0, 0, 0);
+    while (true) {
+      const intake = getIntakeForDate(checkDate);
+      if (intake >= dailyGoal) {
+        streak++;
+        checkDate.setDate(checkDate.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  // Render weekly view with correct day alignment
+  function renderWeeklyView() {
+    const weekDates = getUserWeekDates();
+    const shortNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    const funIcons = ['🌊', '💧', '💦', '🌱', '⚡', '🍓', '🔥'];
+    
+    let html = '';
+    for (let i = 0; i < weekDates.length; i++) {
+      const date = weekDates[i];
+      const intake = getIntakeForDate(date);
+      const percent = Math.min(100, (intake / dailyGoal) * 100);
+      const weekdayIdx = getWeekdayIndex(date);
+      let dayLabel = shortNames[weekdayIdx];
+      // add fun icon for today if it matches current local date
+      const todayStr = getTodayStr();
+      const isToday = (getLocalDateStr(date) === todayStr);
+      if (isToday) {
+        dayLabel = `${dayLabel} ✨`;
+      } else if (i === 6) {
+        dayLabel = `${dayLabel} ${funIcons[weekdayIdx % funIcons.length]}`;
+      } else if (intake > 0 && intake < dailyGoal) {
+        dayLabel = `${dayLabel} +`;
+      } else if (intake >= dailyGoal) {
+        dayLabel = `${dayLabel} ✓`;
+      }
+      html += `
+        <div class="day-card">
+          <div class="day-name">${dayLabel}</div>
+          <div class="bar-bg"><div class="bar-fill" style="width: ${percent}%;"></div></div>
+          <div class="day-stats">${intake}/${dailyGoal}</div>
+        </div>
+      `;
+    }
+    weeklyBarsContainer.innerHTML = html;
+    const streak = computeStreak();
+    streakCountSpan.innerText = streak;
+  }
+
+  // Canvas ring
+  function resizeCanvasAndDraw() {
+    const container = document.querySelector('.circle-container');
+    if (!container) return;
+    const size = container.clientWidth;
+    if (size <= 0) return;
+    canvas.width = size;
+    canvas.height = size;
+    canvas.style.width = `${size}px`;
+    canvas.style.height = `${size}px`;
+    drawProgressRing();
+  }
+
+  function drawProgressRing() {
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    if (w === 0) return;
+    const centerX = w/2, centerY = h/2;
+    const radius = Math.min(w,h)/2 - 12;
+    const lineWidth = Math.max(12, radius * 0.12);
+    let percent = dailyGoal > 0 ? todayIntake / dailyGoal : 0;
+    if (percent > 1) percent = 1;
+    const startAngle = -Math.PI/2;
+    const progressAngle = startAngle + (Math.PI * 2 * percent);
+    ctx.clearRect(0,0,w,h);
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, Math.PI*2);
+    ctx.strokeStyle = '#E7E0EC';
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, startAngle, progressAngle);
+    ctx.strokeStyle = '#6750A4';
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Add water
+  function addOneCup() {
+    const todayNow = getTodayStr();
+    if (todayNow !== currentDateStr) {
+      currentDateStr = todayNow;
+      const newIntake = getIntakeForDate(new Date());
+      todayIntake = isNaN(newIntake) ? 0 : newIntake;
+      persistIntake();
+    }
+    todayIntake++;
+    persistIntake();
+    updateUI();
+    if (navigator.vibrate) navigator.vibrate(15);
+    const circleDiv = document.getElementById('waterCircle');
+    circleDiv.style.transform = 'scale(0.97)';
+    setTimeout(() => { if(circleDiv) circleDiv.style.transform = ''; }, 120);
+  }
+
+  function resetToday() {
+    todayIntake = 0;
+    persistIntake();
+    const notifKey = STORAGE_NOTIF_SENT_TODAY + '_' + currentDateStr;
+    localStorage.removeItem(notifKey);
+    updateUI();
+  }
+
+  function setDailyGoal(newGoal) {
+    dailyGoal = Math.min(20, Math.max(1, newGoal));
+    persistGoal();
+    updateUI();
+  }
+
+  // Tab switching
+  function switchToHome() {
+    setActiveView('homeView');
+    updateUI();
+  }
+  function switchToWeekly() {
+    setActiveView('weeklyView');
+    renderWeeklyView();
+  }
+  function switchToSettings() {
+    setActiveView('settingsView');
+    document.getElementById('notifyStatus').innerText = (Notification.permission === 'granted') ? 'reminders on' : 'tap to enable';
+  }
+  function setActiveView(viewId) {
+    ['homeView', 'weeklyView', 'settingsView'].forEach(id => {
+      const el = document.getElementById(id);
+      if (id === viewId) el.classList.add('active-view');
+      else el.classList.remove('active-view');
+    });
+    const homeTab = document.getElementById('homeTabBtn');
+    const weeklyTab = document.getElementById('weeklyTabBtn');
+    const settingsTab = document.getElementById('settingsTabBtn');
+    homeTab.classList.remove('active');
+    weeklyTab.classList.remove('active');
+    settingsTab.classList.remove('active');
+    if (viewId === 'homeView') homeTab.classList.add('active');
+    else if (viewId === 'weeklyView') weeklyTab.classList.add('active');
+    else settingsTab.classList.add('active');
+  }
+
+  function syncDateAndReload() {
+    const today = getTodayStr();
+    if (today !== currentDateStr) {
+      currentDateStr = today;
+      const freshIntake = getIntakeForDate(new Date());
+      todayIntake = isNaN(freshIntake) ? 0 : freshIntake;
+      persistIntake();
+      updateUI();
+      if (document.getElementById('weeklyView').classList.contains('active-view')) renderWeeklyView();
+    }
+  }
+
+  function bindEvents() {
+    document.getElementById('waterCircle').addEventListener('click', addOneCup);
+    goalSlider.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      setDailyGoal(val);
+      sliderValueDisplay.innerText = `${val} cup${val !== 1 ? 's' : ''}`;
+      goalPreview.innerText = `target: ${val} cup${val !== 1 ? 's' : ''}/day`;
+      if (document.getElementById('weeklyView').classList.contains('active-view')) renderWeeklyView();
+    });
+    document.getElementById('resetDayBtn').addEventListener('click', resetToday);
+    document.getElementById('homeTabBtn').addEventListener('click', switchToHome);
+    document.getElementById('weeklyTabBtn').addEventListener('click', switchToWeekly);
+    document.getElementById('settingsTabBtn').addEventListener('click', switchToSettings);
+    document.getElementById('requestNotifyBtn').addEventListener('click', () => {
+      requestNotificationPermission();
+    });
+    const testBtn = document.createElement('button');
+    testBtn.className = 'notify-btn';
+    testBtn.style.marginTop = '8px';
+    testBtn.innerHTML = '<span class="material-symbols-outlined">notifications_active</span> test reminder';
+    testBtn.addEventListener('click', () => {
+      if (Notification.permission === 'granted') {
+        new Notification('Endroid', { body: 'alive and hydrated' });
+      } else {
+        alert('please enable notifications first');
+      }
+    });
+    const settingsCard = document.querySelector('#settingsView .settings-card');
+    if (settingsCard && !document.getElementById('testNotifyBtn')) {
+      testBtn.id = 'testNotifyBtn';
+      settingsCard.appendChild(testBtn);
+    }
+  }
+
+  function init() {
+    initUserWeekStart();
+    loadIntakeAndGoal();
+    syncDateAndReload();
+    updateUI();
+    bindEvents();
+    window.addEventListener('resize', () => resizeCanvasAndDraw());
+    const resizeObserver = new ResizeObserver(() => resizeCanvasAndDraw());
+    const container = document.querySelector('.circle-container');
+    if (container) resizeObserver.observe(container);
+    setInterval(() => syncDateAndReload(), 60000);
+    if ('Notification' in window && Notification.permission === 'granted') notificationPermissionGranted = true;
+  }
+  init();
+</script>
+</body>
+</html>
